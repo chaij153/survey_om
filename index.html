@@ -43,7 +43,7 @@
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const page = urlParams.get('page');
-        const baseUrl = "https://script.google.com/macros/s/AKfycbyeSHnNEMsC0gtd-kyVr4-MLRNdspxz3lr7_CJ0_zMvn7_woxVTZB55cO9luemczKySBw/exec";
+        const baseUrl = "https://script.google.com/macros/s/AKfycbzizFd1eFaPWfUnS342Io-42LjFe3xJGFvTE02FkNFasmGx8LJO6sUCdFyzoTKdjBcqYQ/exec";
         const gasFrame = document.getElementById('gasFrame');
         gasFrame.src = page ? (baseUrl + "?page=" + encodeURIComponent(page)) : baseUrl;
 
