@@ -4,83 +4,417 @@
     <base target="_top">
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1d2b36">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="เช็คคืนตู้ OM">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1vdoP_xU0PZfbST7zRN04px9wmKwZCsPz=s192">
+    <link rel="manifest" href="./manifest.json">
     <title>เช็คคืนตู้ OM</title>
     <style>
-        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
-        #qrOverlay {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-            z-index: 99999; align-items: center; justify-content: center; padding: 15px;
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            background: #1d2b36;
+            font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans Thai', sans-serif;
         }
-        #qrBox {
-            width: 100%; max-width: 420px; background: #111; border-radius: 12px;
-            overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-family: sans-serif;
+        #gasFrame {
+            width: 100%; height: 100dvh; border: 0; display: block;
         }
-        #qrHeader {
+
+        /* หน้าต่างกล้องสแกนเบอร์ตู้คอนเทนเนอร์ */
+        .overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
+            z-index: 99999; align-items: center; justify-content: center; padding: 14px;
+        }
+        .overlay.open { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 460px; background: #16212a; color: #fff;
+            border-radius: 16px; overflow: hidden;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .modal-head {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 16px; background: #222; color: #fff; font-weight: bold;
+            padding: 12px 16px; background: #1d2b36;
+            border-bottom: 2px solid #c2410c; font-weight: 700; font-size: 1rem;
         }
-        #qrCloseBtn {
-            background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; line-height: 1;
+        .close-btn {
+            background: rgba(255, 255, 255, 0.12); border: 0; color: #fff;
+            width: 34px; height: 34px; border-radius: 8px;
+            font-size: 22px; cursor: pointer; line-height: 1;
+        }
+        .cam-wrap {
+            position: relative; width: 100%; aspect-ratio: 4 / 3;
+            background: #000; overflow: hidden;
+        }
+        #camVideo {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+        }
+        .guide-mask {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; pointer-events: none;
+            background: rgba(0, 0, 0, 0.35);
+        }
+        .guide-box {
+            width: 84%; height: 32%;
+            border: 3px solid #ffb68a; border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38);
+            background: transparent;
+        }
+        .guide-hint {
+            margin-top: 10px; padding: 4px 12px; border-radius: 999px;
+            background: rgba(0, 0, 0, 0.72); color: #fff;
+            font-size: 0.85rem; font-weight: 600; text-align: center;
+        }
+        .modal-actions {
+            padding: 14px; display: grid; gap: 10px;
+        }
+        .btn-action {
+            appearance: none; border: 0; cursor: pointer; width: 100%;
+            min-height: 48px; padding: 0 16px; border-radius: 12px;
+            font: inherit; font-size: 1rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-action:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-capture { background: #c2410c; color: #fff; }
+        .btn-capture:active:not(:disabled) { background: #9a3412; }
+        .btn-file {
+            background: rgba(255, 255, 255, 0.12); color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25); font-size: 0.92rem;
+        }
+        .scan-status {
+            text-align: center; font-size: 0.88rem; color: #ffb68a;
+            min-height: 1.3em; margin: 0;
+        }
+
+        /* หน้าต่างแนะนำการติดตั้งแอป */
+        .install-body {
+            padding: 18px 16px; line-height: 1.6; font-size: 0.95rem; color: #e2e8f0;
+        }
+        .install-body ol {
+            margin: 10px 0 0; padding-left: 20px;
+        }
+        .install-body li { margin-bottom: 8px; }
+        .install-note {
+            margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+            background: rgba(255, 182, 138, 0.14); color: #ffb68a; font-size: 0.86rem;
         }
     </style>
 </head>
 <body>
-    <iframe id="gasFrame" style="width: 100%; height: 100vh;" scrolling="yes" frameborder="0" allow="camera *; microphone *"></iframe>
+    <iframe id="gasFrame" scrolling="yes" frameborder="0" allow="camera *; microphone *"></iframe>
 
-    <!-- หน้าต่างกล้องสแกน QR รันบน GitHub โดยตรง (ไม่ติดบล็อก iframe) -->
-    <div id="qrOverlay">
-        <div id="qrBox">
-            <div id="qrHeader">
-                <span>สแกนคิวรับบริการ</span>
-                <button id="qrCloseBtn" onclick="closeHostScanner()">&times;</button>
+    <!-- หน้าต่างกล้องสแกนเบอร์ตู้คอนเทนเนอร์ -->
+    <div id="scanOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <span id="scanModalTitle">สแกนเบอร์ตู้คอนเทนเนอร์</span>
+                <button type="button" class="close-btn" id="scanCloseBtn" aria-label="ปิด">&times;</button>
             </div>
-            <div id="host-qr-reader" style="width: 100%; background: #000;"></div>
+            <div class="cam-wrap">
+                <video id="camVideo" playsinline autoplay muted></video>
+                <div class="guide-mask">
+                    <div class="guide-box"></div>
+                    <div class="guide-hint">วางเบอร์ตู้ 11 หลักให้อยู่ในกรอบ</div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <p class="scan-status" id="scanStatus"></p>
+                <button type="button" class="btn-action btn-capture" id="btnCapture">ถ่ายภาพและอ่านเบอร์ตู้</button>
+                <button type="button" class="btn-action btn-file" id="btnPickFile">เลือกรูปภาพจากเครื่อง</button>
+                <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+            </div>
         </div>
     </div>
 
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <!-- หน้าต่างแนะนำการติดตั้งแอป -->
+    <div id="installOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <span id="installModalTitle">ติดตั้งแอปเช็คคืนตู้ OM</span>
+                <button type="button" class="close-btn" id="installCloseBtn" aria-label="ปิด">&times;</button>
+            </div>
+            <div class="install-body" id="installBody"></div>
+        </div>
+    </div>
+
+    <canvas id="workCanvas" hidden></canvas>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const page = urlParams.get('page');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+            || window.navigator.standalone === true
+            || urlParams.get('standalone') === '1';
+
         const baseUrl = "https://script.google.com/macros/s/AKfycbzizFd1eFaPWfUnS342Io-42LjFe3xJGFvTE02FkNFasmGx8LJO6sUCdFyzoTKdjBcqYQ/exec";
+        const targetUrl = new URL(baseUrl);
+        if (page) targetUrl.searchParams.set('page', page);
+        if (isStandalone) targetUrl.searchParams.set('standalone', '1');
+
         const gasFrame = document.getElementById('gasFrame');
-        gasFrame.src = page ? (baseUrl + "?page=" + encodeURIComponent(page)) : baseUrl;
+        gasFrame.src = targetUrl.toString();
 
-        let hostQr = null;
-        let scanSourceWindow = null;
+        let activeSourceWindow = null;
+        let mediaStream = null;
+        let deferredInstallPrompt = null;
 
-        function openHostScanner(sourceWin) {
-            scanSourceWindow = sourceWin || gasFrame.contentWindow;
-            document.getElementById('qrOverlay').style.display = 'flex';
-            if (!hostQr) hostQr = new Html5Qrcode('host-qr-reader');
-            hostQr.start(
-                { facingMode: 'environment' },
-                { fps: 10, qrbox: { width: 240, height: 240 } },
-                function(decodedText) {
-                    closeHostScanner();
-                    if (scanSourceWindow) {
-                        scanSourceWindow.postMessage({ type: 'OM_QR_RESULT', text: decodedText }, '*');
-                    }
-                }
-            ).catch(function(err) {
-                alert('ไม่สามารถเปิดกล้องได้: ' + err);
-                closeHostScanner();
-            });
+        function postToChild(payload) {
+            const win = activeSourceWindow || gasFrame.contentWindow;
+            if (win) win.postMessage(payload, '*');
         }
 
-        function closeHostScanner() {
-            document.getElementById('qrOverlay').style.display = 'none';
-            if (hostQr && hostQr.isScanning) {
-                hostQr.stop().catch(function() {});
+        /* ============ 1. ระบบติดตั้งแอป (PWA Install) ============ */
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        window.addEventListener('appinstalled', function() {
+            deferredInstallPrompt = null;
+            closeInstallModal();
+            postToChild({ type: 'OM_APP_INSTALLED' });
+        });
+
+        async function handleInstallRequest(sourceWin) {
+            activeSourceWindow = sourceWin || gasFrame.contentWindow;
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    postToChild({ type: 'OM_APP_INSTALLED' });
+                }
+                deferredInstallPrompt = null;
+                return;
+            }
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const body = document.getElementById('installBody');
+            if (isIOS) {
+                body.innerHTML =
+                    '<strong>วิธีติดตั้งบน iPhone / iPad (Safari):</strong>' +
+                    '<ol>' +
+                    '<li>กดปุ่ม <strong>แชร์ (Share)</strong> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่างจอ</li>' +
+                    '<li>เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
+                    '<li>กด <strong>เพิ่ม (Add)</strong> มุมขวาบน</li>' +
+                    '</ol>';
+            } else {
+                body.innerHTML =
+                    '<strong>วิธีติดตั้งแอปลงมือถือ (Android / Chrome):</strong>' +
+                    '<ol>' +
+                    '<li>กดปุ่มเมนู <strong>⋮</strong> (จุดสามจุดมุมขวาบนของเบราว์เซอร์)</li>' +
+                    '<li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong></li>' +
+                    '<li>กดยืนยัน <strong>ติดตั้ง</strong></li>' +
+                    '</ol>' +
+                    '<div class="install-note">หากเคยติดตั้งแอปไว้แล้ว สามารถเปิดใช้งานจากไอคอนบนหน้าจอหลักได้ทันที</div>';
+            }
+            document.getElementById('installOverlay').classList.add('open');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installOverlay').classList.remove('open');
+        }
+
+        /* ============ 2. ตรวจสอบมาตรฐาน ISO 6346 ============ */
+        function checkIso6346(code) {
+            if (!/^[A-Z]{4}\d{7}$/.test(code)) return false;
+            const charValues = {
+                A: 10, B: 12, C: 13, D: 14, E: 15, F: 16, G: 17, H: 18, I: 19,
+                J: 20, K: 21, L: 23, M: 24, N: 25, O: 26, P: 27, Q: 28, R: 29,
+                S: 30, T: 31, U: 32, V: 34, W: 35, X: 36, Y: 37, Z: 38
+            };
+            let sum = 0;
+            for (let i = 0; i < 10; i++) {
+                const ch = code[i];
+                const val = i < 4 ? charValues[ch] : Number(ch);
+                sum += val * Math.pow(2, i);
+            }
+            const expectedCheck = (sum % 11) % 10;
+            return expectedCheck === Number(code[10]);
+        }
+
+        function extractContainerCode(rawText) {
+            const cleaned = String(rawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const toLetters = s => s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z');
+            const toDigits = s => s.replace(/[ODQ]/g, '0').replace(/[IL]/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/G/g, '6').replace(/B/g, '8');
+
+            let fallbackCandidate = '';
+            for (let i = 0; i <= cleaned.length - 11; i++) {
+                const slice = cleaned.slice(i, i + 11);
+                const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(4, 11));
+                if (/^[A-Z]{4}\d{7}$/.test(candidate)) {
+                    if (checkIso6346(candidate)) {
+                        return { code: candidate, isoValid: true };
+                    }
+                    if (!fallbackCandidate) fallbackCandidate = candidate;
+                }
+            }
+            if (fallbackCandidate) {
+                return { code: fallbackCandidate, isoValid: false };
+            }
+            return null;
+        }
+
+        /* ============ 3. กล้องสแกนและการอ่าน OCR ============ */
+        async function openContainerScanner(sourceWin) {
+            activeSourceWindow = sourceWin || gasFrame.contentWindow;
+            const statusEl = document.getElementById('scanStatus');
+            statusEl.textContent = 'กำลังเปิดกล้อง...';
+            document.getElementById('btnCapture').disabled = true;
+            document.getElementById('scanOverlay').classList.add('open');
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('เบราว์เซอร์ไม่รองรับการเปิดกล้องสด');
+                }
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
+                const video = document.getElementById('camVideo');
+                video.srcObject = mediaStream;
+                await video.play();
+                statusEl.textContent = 'เล็งเบอร์ตู้ให้ชัด แล้วกดปุ่มถ่ายภาพ';
+                document.getElementById('btnCapture').disabled = false;
+            } catch (err) {
+                statusEl.textContent = 'เปิดกล้องสดไม่ได้ กรุณากด "เลือกรูปภาพจากเครื่อง"';
             }
         }
+
+        function closeContainerScanner() {
+            document.getElementById('scanOverlay').classList.remove('open');
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+            const video = document.getElementById('camVideo');
+            video.srcObject = null;
+        }
+
+        function preprocessToCanvas(sourceEl, cropToGuide) {
+            const canvas = document.getElementById('workCanvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width;
+            const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height;
+
+            let sx = 0, sy = 0, sw = srcW, sh = srcH;
+            if (cropToGuide) {
+                sw = Math.round(srcW * 0.88);
+                sh = Math.round(srcH * 0.42);
+                sx = Math.round((srcW - sw) / 2);
+                sy = Math.round((srcH - sh) / 2);
+            }
+
+            const scale = Math.min(2, 1200 / Math.max(sw, 1));
+            canvas.width = Math.round(sw * scale);
+            canvas.height = Math.round(sh * scale);
+
+            ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 128));
+                d[i] = d[i + 1] = d[i + 2] = contrasted;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas;
+        }
+
+        async function runOcrOnCanvas(canvas) {
+            closeContainerScanner();
+            postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังอ่านเบอร์ตู้จากภาพ...', pct: 15 });
+
+            try {
+                if (typeof Tesseract === 'undefined') {
+                    throw new Error('โหลดระบบอ่านภาพ (OCR) ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+                }
+                const result = await Tesseract.recognize(canvas, 'eng', {
+                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                    logger: m => {
+                        if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                            const pct = 25 + Math.round(m.progress * 70);
+                            postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังวิเคราะห์ตัวอักษร...', pct });
+                        }
+                    }
+                });
+
+                const rawText = result && result.data ? result.data.text : '';
+                const parsed = extractContainerCode(rawText);
+
+                if (parsed) {
+                    postToChild({
+                        type: 'OM_CONTAINER_RESULT',
+                        code: parsed.code,
+                        isoValid: parsed.isoValid
+                    });
+                } else {
+                    postToChild({
+                        type: 'OM_CONTAINER_ERROR',
+                        text: 'ไม่พบเบอร์ตู้ 11 หลักในภาพ กรุณาถ่ายให้เห็นตัวอักษรชัดเจนขึ้น'
+                    });
+                }
+            } catch (err) {
+                postToChild({
+                    type: 'OM_CONTAINER_ERROR',
+                    text: 'เกิดข้อผิดพลาดในการอ่านภาพ: ' + (err && err.message ? err.message : 'ลองใหม่อีกครั้ง')
+                });
+            }
+        }
+
+        /* ============ 4. ผูกเหตุการณ์และรับคำสั่งจาก Apps Script ============ */
+        document.getElementById('scanCloseBtn').addEventListener('click', closeContainerScanner);
+        document.getElementById('installCloseBtn').addEventListener('click', closeInstallModal);
+
+        document.getElementById('btnCapture').addEventListener('click', function() {
+            const video = document.getElementById('camVideo');
+            if (!video.videoWidth) return;
+            const canvas = preprocessToCanvas(video, true);
+            runOcrOnCanvas(canvas);
+        });
+
+        document.getElementById('btnPickFile').addEventListener('click', function() {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            img.onload = function() {
+                URL.revokeObjectURL(objUrl);
+                const canvas = preprocessToCanvas(img, false);
+                runOcrOnCanvas(canvas);
+            };
+            img.src = objUrl;
+            e.target.value = '';
+        });
 
         window.addEventListener('message', function(e) {
-            if (e.data && e.data.type === 'OM_OPEN_QR_SCANNER') {
-                openHostScanner(e.source);
+            if (!e.data || !e.data.type) return;
+            if (e.data.type === 'OM_OPEN_CONTAINER_SCANNER') {
+                openContainerScanner(e.source);
+            } else if (e.data.type === 'OM_OPEN_INSTALL') {
+                handleInstallRequest(e.source);
             }
         });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./sw.js').catch(function() {});
+            });
+        }
     </script>
 </body>
 </html>
