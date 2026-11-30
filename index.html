@@ -173,7 +173,7 @@
                 <p class="scan-status" id="scanStatus"></p>
                 <button type="button" class="btn-action btn-capture" id="btnCapture">ถ่ายภาพและอ่านเบอร์ตู้</button>
                 <button type="button" class="btn-action btn-file" id="btnPickFile">เลือกรูปภาพจากเครื่อง</button>
-                <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+                <input type="file" id="fileInput" accept="image/*" hidden>
             </div>
         </div>
     </div>
@@ -327,8 +327,8 @@
         });
 
         /* ============ 2. ตรวจสอบมาตรฐาน ISO 6346 ============ */
-        function checkIso6346(code) {
-            if (!/^[A-Z]{4}\d{7}$/.test(code)) return false;
+        function computeIso6346CheckDigit(prefix10) {
+            if (!/^[A-Z]{4}\d{6}$/.test(prefix10)) return -1;
             const charValues = {
                 A: 10, B: 12, C: 13, D: 14, E: 15, F: 16, G: 17, H: 18, I: 19,
                 J: 20, K: 21, L: 23, M: 24, N: 25, O: 26, P: 27, Q: 28, R: 29,
@@ -336,33 +336,74 @@
             };
             let sum = 0;
             for (let i = 0; i < 10; i++) {
-                const ch = code[i];
+                const ch = prefix10[i];
                 const val = i < 4 ? charValues[ch] : Number(ch);
                 sum += val * Math.pow(2, i);
             }
-            const expectedCheck = (sum % 11) % 10;
+            return (sum % 11) % 10;
+        }
+
+        function checkIso6346(code) {
+            if (!/^[A-Z]{4}\d{7}$/.test(code)) return false;
+            const expectedCheck = computeIso6346CheckDigit(code.slice(0, 10));
             return expectedCheck === Number(code[10]);
         }
 
         function extractContainerCode(rawText) {
-            const cleaned = String(rawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const toLetters = s => s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z');
+            const toLetters = s => s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z').replace(/6/g, 'G');
             const toDigits = s => s.replace(/[ODQ]/g, '0').replace(/[IL]/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/G/g, '6').replace(/B/g, '8');
 
-            let fallbackCandidate = '';
-            for (let i = 0; i <= cleaned.length - 11; i++) {
-                const slice = cleaned.slice(i, i + 11);
-                const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(4, 11));
-                if (/^[A-Z]{4}\d{7}$/.test(candidate)) {
-                    if (checkIso6346(candidate)) {
-                        return { code: candidate, isoValid: true };
+            const rawLines = String(rawText || '').toUpperCase().split(/[\r\n]+/);
+            const segments = [];
+            rawLines.forEach(line => {
+                const c = line.replace(/[^A-Z0-9]/g, '');
+                if (c.length >= 10) segments.push(c);
+            });
+            const joined = rawLines.join('').replace(/[^A-Z0-9]/g, '');
+            if (joined.length >= 10) segments.push(joined);
+
+            let fallback11 = '';
+            let fallback10 = '';
+
+            for (let sIdx = 0; sIdx < segments.length; sIdx++) {
+                const cleaned = segments[sIdx];
+
+                // 1) ค้นหาแบบ 11 หลักมาตรฐาน (4 ตัวอักษร + 7 ตัวเลข)
+                for (let i = 0; i <= cleaned.length - 11; i++) {
+                    const slice = cleaned.slice(i, i + 11);
+                    const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(4, 11));
+                    if (/^[A-Z]{4}\d{7}$/.test(candidate)) {
+                        if (checkIso6346(candidate)) {
+                            return { code: candidate, isoValid: true };
+                        }
+                        if (!fallback11) fallback11 = candidate;
                     }
-                    if (!fallbackCandidate) fallbackCandidate = candidate;
+                }
+
+                // 2) กรณีเหล็กกลอนประตูคั่นกลางระหว่างตัวอักษรกับตัวเลขถูกอ่านเป็น 1, I หรือ L (12 ตัว)
+                for (let i = 0; i <= cleaned.length - 12; i++) {
+                    const slice = cleaned.slice(i, i + 12);
+                    if (/^[1IL]$/.test(slice[4])) {
+                        const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(5, 12));
+                        if (/^[A-Z]{4}\d{7}$/.test(candidate) && checkIso6346(candidate)) {
+                            return { code: candidate, isoValid: true };
+                        }
+                    }
+                }
+
+                // 3) กรณีเลขตัวสุดท้ายอยู่ในกรอบสี่เหลี่ยมแล้ว OCR อ่านไม่ติด (ได้ 10 ตัว: 4 ตัวอักษร + 6 ตัวเลข)
+                if (!fallback10 && cleaned.length >= 10) {
+                    const slice10 = cleaned.slice(0, 10);
+                    const prefix10 = toLetters(slice10.slice(0, 4)) + toDigits(slice10.slice(4, 10));
+                    if (/^[A-Z]{4}\d{6}$/.test(prefix10)) {
+                        const chk = computeIso6346CheckDigit(prefix10);
+                        if (chk >= 0) fallback10 = prefix10 + String(chk);
+                    }
                 }
             }
-            if (fallbackCandidate) {
-                return { code: fallbackCandidate, isoValid: false };
-            }
+
+            if (fallback11) return { code: fallback11, isoValid: false };
+            if (fallback10) return { code: fallback10, isoValid: false };
             return null;
         }
 
@@ -406,7 +447,8 @@
             video.srcObject = null;
         }
 
-        function preprocessToCanvas(sourceEl, cropToGuide) {
+        // แปลงภาพเป็นขาว-ดำคมชัดแบบ Adaptive Local Thresholding พร้อมขอบขาวรอบภาพ
+        function buildBinarizedCanvas(sourceEl, cropToGuide, lightTextOnDark) {
             const canvas = document.getElementById('workCanvas');
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
@@ -414,56 +456,133 @@
             const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height;
 
             let sx = 0, sy = 0, sw = srcW, sh = srcH;
-            if (cropToGuide) {
+            if (cropToGuide && sourceEl.clientWidth && sourceEl.clientHeight) {
+                // คำนวณพื้นที่ที่มองเห็นจริงภายใต้ object-fit: cover
+                const elRatio = sourceEl.clientWidth / sourceEl.clientHeight;
+                const vidRatio = srcW / srcH;
+                let visW = srcW, visH = srcH, visX = 0, visY = 0;
+                if (vidRatio > elRatio) {
+                    visW = Math.round(srcH * elRatio);
+                    visX = Math.round((srcW - visW) / 2);
+                } else {
+                    visH = Math.round(srcW / elRatio);
+                    visY = Math.round((srcH - visH) / 2);
+                }
+                sw = Math.round(visW * 0.88);
+                sh = Math.round(visH * 0.38);
+                sx = visX + Math.round((visW - sw) / 2);
+                sy = visY + Math.round((visH - sh) / 2);
+            } else if (cropToGuide) {
                 sw = Math.round(srcW * 0.88);
-                sh = Math.round(srcH * 0.42);
+                sh = Math.round(srcH * 0.38);
                 sx = Math.round((srcW - sw) / 2);
                 sy = Math.round((srcH - sh) / 2);
             }
 
-            const scale = Math.min(2, 1200 / Math.max(sw, 1));
-            canvas.width = Math.round(sw * scale);
-            canvas.height = Math.round(sh * scale);
+            const targetW = Math.min(1100, Math.max(640, sw));
+            const scale = targetW / Math.max(sw, 1);
+            const innerW = Math.round(sw * scale);
+            const innerH = Math.round(sh * scale);
+            const pad = 28;
 
-            ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            canvas.width = innerW + pad * 2;
+            canvas.height = innerH + pad * 2;
 
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(sourceEl, sx, sy, sw, sh, pad, pad, innerW, innerH);
+
+            const imgData = ctx.getImageData(pad, pad, innerW, innerH);
             const d = imgData.data;
-            for (let i = 0; i < d.length; i += 4) {
-                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 128));
-                d[i] = d[i + 1] = d[i + 2] = contrasted;
+            const gray = new Float32Array(innerW * innerH);
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+                gray[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
             }
-            ctx.putImageData(imgData, 0, 0);
+
+            // Integral Image สำหรับคำนวณค่าเฉลี่ยความสว่างเฉพาะจุด (แก้ปัญหาแสงสะท้อน/เงาบนตู้)
+            const stride = innerW + 1;
+            const ii = new Float64Array(stride * (innerH + 1));
+            for (let y = 0; y < innerH; y++) {
+                let rowSum = 0;
+                const rowOff = y * innerW;
+                const iiRow = (y + 1) * stride;
+                const iiPrev = y * stride;
+                for (let x = 0; x < innerW; x++) {
+                    rowSum += gray[rowOff + x];
+                    ii[iiRow + x + 1] = ii[iiPrev + x + 1] + rowSum;
+                }
+            }
+
+            const r = Math.max(14, Math.round(innerW * 0.045));
+            const offset = 10;
+            for (let y = 0; y < innerH; y++) {
+                const y1 = Math.max(0, y - r);
+                const y2 = Math.min(innerH - 1, y + r);
+                const rowOff = y * innerW;
+                for (let x = 0; x < innerW; x++) {
+                    const x1 = Math.max(0, x - r);
+                    const x2 = Math.min(innerW - 1, x + r);
+                    const area = (y2 - y1 + 1) * (x2 - x1 + 1);
+                    const sum = ii[(y2 + 1) * stride + (x2 + 1)]
+                              - ii[y1 * stride + (x2 + 1)]
+                              - ii[(y2 + 1) * stride + x1]
+                              + ii[y1 * stride + x1];
+                    const mean = sum / area;
+                    const g = gray[rowOff + x];
+                    const isInk = lightTextOnDark ? ((g - mean) > offset) : ((mean - g) > offset);
+                    const val = isInk ? 0 : 255;
+                    const idx = (rowOff + x) * 4;
+                    d[idx] = d[idx + 1] = d[idx + 2] = val;
+                    d[idx + 3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, pad, pad);
             return canvas;
         }
 
-        async function runOcrOnCanvas(canvas) {
-            closeContainerScanner();
+        async function runOcrMultiPass(sourceEl, cropToGuide) {
             postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังอ่านเบอร์ตู้จากภาพ...', pct: 15 });
 
             try {
                 if (typeof Tesseract === 'undefined') {
                     throw new Error('โหลดระบบอ่านภาพ (OCR) ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
                 }
-                const result = await Tesseract.recognize(canvas, 'eng', {
+
+                // รอบที่ 1: ตัวอักษรสีอ่อนบนพื้นตู้สีเข้ม (น้ำเงิน แดง เขียว น้ำตาล เทา)
+                const canvas1 = buildBinarizedCanvas(sourceEl, cropToGuide, true);
+                const res1 = await Tesseract.recognize(canvas1, 'eng', {
                     tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                    tessedit_pageseg_mode: '6',
+                    user_defined_dpi: '300',
                     logger: m => {
                         if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-                            const pct = 25 + Math.round(m.progress * 70);
+                            const pct = 20 + Math.round(m.progress * 45);
                             postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังวิเคราะห์ตัวอักษร...', pct });
                         }
                     }
                 });
+                const parsed1 = extractContainerCode(res1 && res1.data ? res1.data.text : '');
+                if (parsed1 && parsed1.isoValid) {
+                    postToChild({ type: 'OM_CONTAINER_RESULT', code: parsed1.code, isoValid: true });
+                    return;
+                }
 
-                const rawText = result && result.data ? result.data.text : '';
-                const parsed = extractContainerCode(rawText);
+                // รอบที่ 2: ตัวอักษรสีเข้มบนพื้นตู้สีอ่อน (ตู้ขาว เงิน เหลือง)
+                postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังตรวจสอบความคมชัดเพิ่มเติม...', pct: 70 });
+                const canvas2 = buildBinarizedCanvas(sourceEl, cropToGuide, false);
+                const res2 = await Tesseract.recognize(canvas2, 'eng', {
+                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                    tessedit_pageseg_mode: '6',
+                    user_defined_dpi: '300'
+                });
+                const parsed2 = extractContainerCode(res2 && res2.data ? res2.data.text : '');
 
-                if (parsed) {
+                const best = (parsed2 && parsed2.isoValid) ? parsed2 : (parsed1 || parsed2);
+                if (best) {
                     postToChild({
                         type: 'OM_CONTAINER_RESULT',
-                        code: parsed.code,
-                        isoValid: parsed.isoValid
+                        code: best.code,
+                        isoValid: best.isoValid
                     });
                 } else {
                     postToChild({
@@ -485,8 +604,15 @@
         document.getElementById('btnCapture').addEventListener('click', function() {
             const video = document.getElementById('camVideo');
             if (!video.videoWidth) return;
-            const canvas = preprocessToCanvas(video, true);
-            runOcrOnCanvas(canvas);
+            const snapshot = document.createElement('canvas');
+            snapshot.width = video.videoWidth;
+            snapshot.height = video.videoHeight;
+            snapshot.getContext('2d').drawImage(video, 0, 0);
+            // ส่งขนาดการแสดงผลจริงไปด้วยเพื่อให้ครอปตรงกรอบส้มบนหน้าจอ 100%
+            snapshot.clientWidth = video.clientWidth;
+            snapshot.clientHeight = video.clientHeight;
+            closeContainerScanner();
+            runOcrMultiPass(snapshot, true);
         });
 
         document.getElementById('btnPickFile').addEventListener('click', function() {
@@ -496,12 +622,12 @@
         document.getElementById('fileInput').addEventListener('change', function(e) {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
+            closeContainerScanner();
             const img = new Image();
             const objUrl = URL.createObjectURL(file);
             img.onload = function() {
                 URL.revokeObjectURL(objUrl);
-                const canvas = preprocessToCanvas(img, false);
-                runOcrOnCanvas(canvas);
+                runOcrMultiPass(img, false);
             };
             img.src = objUrl;
             e.target.value = '';
