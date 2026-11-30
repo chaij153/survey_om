@@ -204,9 +204,11 @@
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const page = urlParams.get('page');
+        const isInstalledSaved = localStorage.getItem('om_pwa_installed') === '1';
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches
             || window.navigator.standalone === true
-            || urlParams.get('standalone') === '1';
+            || urlParams.get('standalone') === '1'
+            || isInstalledSaved;
 
         const baseUrl = "https://script.google.com/macros/s/AKfycbzizFd1eFaPWfUnS342Io-42LjFe3xJGFvTE02FkNFasmGx8LJO6sUCdFyzoTKdjBcqYQ/exec";
         const targetUrl = new URL(baseUrl);
@@ -225,6 +227,18 @@
             if (win) win.postMessage(payload, '*');
         }
 
+        function markAppInstalled() {
+            try { localStorage.setItem('om_pwa_installed', '1'); } catch (err) {}
+            closeInstallModal();
+            if (activeSourceWindow) {
+                activeSourceWindow.postMessage({ type: 'OM_APP_INSTALLED' }, '*');
+            } else {
+                const reloadUrl = new URL(gasFrame.src);
+                reloadUrl.searchParams.set('standalone', '1');
+                gasFrame.src = reloadUrl.toString();
+            }
+        }
+
         /* ============ 1. ระบบติดตั้งแอป (PWA Install) ============ */
         window.addEventListener('beforeinstallprompt', function(e) {
             e.preventDefault();
@@ -233,8 +247,7 @@
 
         window.addEventListener('appinstalled', function() {
             deferredInstallPrompt = null;
-            closeInstallModal();
-            postToChild({ type: 'OM_APP_INSTALLED' });
+            markAppInstalled();
         });
 
         function openInstallSheet(sourceWin) {
@@ -254,8 +267,7 @@
                 deferredInstallPrompt.prompt();
                 const choice = await deferredInstallPrompt.userChoice;
                 if (choice && choice.outcome === 'accepted') {
-                    closeInstallModal();
-                    postToChild({ type: 'OM_APP_INSTALLED' });
+                    markAppInstalled();
                 }
                 deferredInstallPrompt = null;
                 return;
@@ -265,6 +277,11 @@
             const isInApp = /Line\/|FBAN|FBAV|Instagram/i.test(ua);
             const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
             const fb = document.getElementById('installFallback');
+            const doneBtnHtml =
+                '<div style="margin-top:10px;text-align:center;">' +
+                '<button type="button" id="btnManualDone" style="appearance:none;border:0;background:#1d2b36;color:#fff;padding:9px 16px;border-radius:999px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;">ติดตั้งเรียบร้อยแล้ว (ซ่อนปุ่มติดตั้ง)</button>' +
+                '</div>';
+
             if (isInApp) {
                 fb.innerHTML =
                     '<strong>คุณกำลังเปิดผ่านแอปแชท (LINE / Facebook):</strong>' +
@@ -280,16 +297,20 @@
                     '<li>กดปุ่ม <strong>แชร์ (Share)</strong> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่างจอ</li>' +
                     '<li>เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
                     '<li>กด <strong>เพิ่ม (Add)</strong> มุมขวาบน</li>' +
-                    '</ol>';
+                    '</ol>' + doneBtnHtml;
             } else {
                 fb.innerHTML =
                     '<strong>หากหน้าต่างติดตั้งอัตโนมัติไม่เด้งขึ้น ให้ทำตามนี้:</strong>' +
                     '<ol>' +
                     '<li>กดปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์ Chrome</li>' +
                     '<li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong></li>' +
-                    '</ol>';
+                    '</ol>' + doneBtnHtml;
             }
             fb.classList.add('show');
+            const manualBtn = document.getElementById('btnManualDone');
+            if (manualBtn) {
+                manualBtn.addEventListener('click', markAppInstalled);
+            }
         });
 
         document.getElementById('btnInstallLater').addEventListener('click', closeInstallModal);
