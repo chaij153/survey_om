@@ -1,10 +1,8 @@
-const CACHE_NAME = 'om-container-check-v2';
+const CACHE_NAME = 'om-container-check-v3';
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './manifest.json'
 ];
 
 self.addEventListener('install', event => {
