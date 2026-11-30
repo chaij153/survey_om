@@ -219,19 +219,20 @@
         gasFrame.src = targetUrl.toString();
 
         let activeSourceWindow = null;
+        let innerAppWindow = null;
         let mediaStream = null;
         let deferredInstallPrompt = null;
 
         function postToChild(payload) {
-            const win = activeSourceWindow || gasFrame.contentWindow;
+            const win = innerAppWindow || activeSourceWindow || gasFrame.contentWindow;
             if (win) win.postMessage(payload, '*');
         }
 
         function markAppInstalled() {
             try { localStorage.setItem('om_pwa_installed', '1'); } catch (err) {}
             closeInstallModal();
-            if (activeSourceWindow) {
-                activeSourceWindow.postMessage({ type: 'OM_APP_INSTALLED' }, '*');
+            if (innerAppWindow) {
+                innerAppWindow.postMessage({ type: 'OM_APP_INSTALLED' }, '*');
             } else {
                 const reloadUrl = new URL(gasFrame.src);
                 reloadUrl.searchParams.set('standalone', '1');
@@ -243,6 +244,9 @@
         window.addEventListener('beforeinstallprompt', function(e) {
             e.preventDefault();
             deferredInstallPrompt = e;
+            if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) {
+                openInstallSheet();
+            }
         });
 
         window.addEventListener('appinstalled', function() {
@@ -251,7 +255,10 @@
         });
 
         function openInstallSheet(sourceWin) {
-            activeSourceWindow = sourceWin || gasFrame.contentWindow;
+            if (sourceWin) {
+                innerAppWindow = sourceWin;
+                activeSourceWindow = sourceWin;
+            }
             const fb = document.getElementById('installFallback');
             fb.classList.remove('show');
             fb.innerHTML = '';
@@ -260,6 +267,7 @@
 
         function closeInstallModal() {
             document.getElementById('installOverlay').classList.remove('open');
+            try { sessionStorage.setItem('om_install_dismissed', '1'); } catch (err) {}
         }
 
         document.getElementById('btnInstallConfirm').addEventListener('click', async function() {
@@ -501,6 +509,7 @@
 
         window.addEventListener('message', function(e) {
             if (!e.data || !e.data.type) return;
+            if (e.source) innerAppWindow = e.source;
             if (e.data.type === 'OM_OPEN_CONTAINER_SCANNER') {
                 openContainerScanner(e.source);
             } else if (e.data.type === 'OM_OPEN_INSTALL') {
@@ -508,11 +517,18 @@
             }
         });
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
+        window.addEventListener('load', function() {
+            if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('./sw.js').catch(function() {});
-            });
-        }
+            }
+            if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) {
+                setTimeout(function() {
+                    if (!isStandalone && !document.getElementById('installOverlay').classList.contains('open')) {
+                        openInstallSheet();
+                    }
+                }, 600);
+            }
+        });
     </script>
 </body>
 </html>
