@@ -1,6 +1,6 @@
 {
   "name": "ระบบตรวจสอบการคืนตู้คอนเทนเนอร์",
-  "short_name": "เช็คคืนตู้",
+  "short_name": "เช็คคืนตู้ OM",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
