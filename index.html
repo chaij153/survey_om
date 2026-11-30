@@ -10,7 +10,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="เช็คคืนตู้ OM">
-    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1vdoP_xU0PZfbST7zRN04px9wmKwZCsPz=s192">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="manifest" href="./manifest.json">
     <title>เช็คคืนตู้ OM</title>
     <style>
@@ -90,18 +91,65 @@
             min-height: 1.3em; margin: 0;
         }
 
-        /* หน้าต่างแนะนำการติดตั้งแอป */
-        .install-body {
-            padding: 18px 16px; line-height: 1.6; font-size: 0.95rem; color: #e2e8f0;
+        /* หน้าต่างติดตั้งแอปแบบ Bottom Sheet */
+        .install-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 99999; align-items: flex-end; justify-content: center;
         }
-        .install-body ol {
-            margin: 10px 0 0; padding-left: 20px;
+        .install-overlay.open { display: flex; }
+        .install-sheet {
+            width: 100%; max-width: 480px;
+            background: #ffffff; color: #14202a;
+            border-radius: 24px 24px 0 0;
+            padding: 28px 22px calc(22px + env(safe-area-inset-bottom));
+            text-align: center;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+            animation: sheetUp 0.22s ease-out;
         }
-        .install-body li { margin-bottom: 8px; }
-        .install-note {
-            margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-            background: rgba(255, 182, 138, 0.14); color: #ffb68a; font-size: 0.86rem;
+        @keyframes sheetUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
         }
+        .install-icon {
+            width: 76px; height: 76px; margin: 0 auto 14px;
+            border-radius: 18px; background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+            padding: 6px; display: grid; place-items: center; overflow: hidden;
+        }
+        .install-icon img {
+            width: 100%; height: 100%; object-fit: contain; display: block;
+        }
+        .install-title {
+            margin: 0 0 8px; font-size: 1.32rem; font-weight: 800; color: #14202a;
+        }
+        .install-desc {
+            margin: 0 0 22px; font-size: 0.95rem; line-height: 1.5; color: #52626f;
+        }
+        .btn-install-now {
+            appearance: none; border: 0; cursor: pointer;
+            width: 100%; min-height: 50px; border-radius: 999px;
+            background: #c2410c; color: #ffffff;
+            font: inherit; font-size: 1.05rem; font-weight: 700;
+            box-shadow: 0 4px 12px rgba(194, 65, 12, 0.3);
+            transition: background-color 0.15s, transform 0.1s;
+        }
+        .btn-install-now:hover { background: #9a3412; }
+        .btn-install-now:active { transform: scale(0.98); }
+        .btn-install-later {
+            appearance: none; border: 0; background: transparent; cursor: pointer;
+            margin-top: 10px; padding: 10px 20px;
+            font: inherit; font-size: 0.95rem; font-weight: 600; color: #52626f;
+        }
+        .install-fallback {
+            display: none; margin-top: 14px; padding: 12px 14px;
+            border-radius: 14px; background: #f1f4f6;
+            text-align: left; font-size: 0.88rem; line-height: 1.55; color: #14202a;
+        }
+        .install-fallback.show { display: block; }
+        .install-fallback ol { margin: 6px 0 0; padding-left: 20px; }
+        .install-fallback li { margin-bottom: 4px; }
     </style>
 </head>
 <body>
@@ -130,14 +178,24 @@
         </div>
     </div>
 
-    <!-- หน้าต่างแนะนำการติดตั้งแอป -->
-    <div id="installOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
-        <div class="modal-box">
-            <div class="modal-head">
-                <span id="installModalTitle">ติดตั้งแอปเช็คคืนตู้ OM</span>
-                <button type="button" class="close-btn" id="installCloseBtn" aria-label="ปิด">&times;</button>
+    <!-- หน้าต่างติดตั้งแอปแบบ Bottom Sheet -->
+    <div id="installOverlay" class="install-overlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+        <div class="install-sheet">
+            <div class="install-icon">
+                <img
+                    src="https://lh3.googleusercontent.com/d/1vdoP_xU0PZfbST7zRN04px9wmKwZCsPz"
+                    alt="โลโก้ OM Depot"
+                    referrerpolicy="no-referrer"
+                    onerror="this.onerror=null;this.src='./icon-192.png';"
+                />
             </div>
-            <div class="install-body" id="installBody"></div>
+            <h2 class="install-title" id="installModalTitle">ติดตั้งแอป เช็คคืนตู้ OM</h2>
+            <p class="install-desc">เปิดจากไอคอนบนหน้าจอได้เหมือนแอปทั่วไป และสแกนเบอร์ตู้ได้สะดวกรวดเร็ว</p>
+            <button type="button" class="btn-install-now" id="btnInstallConfirm">ติดตั้งแอป</button>
+            <div>
+                <button type="button" class="btn-install-later" id="btnInstallLater">ไว้ทีหลัง</button>
+            </div>
+            <div class="install-fallback" id="installFallback"></div>
         </div>
     </div>
 
@@ -180,12 +238,24 @@
             postToChild({ type: 'OM_APP_INSTALLED' });
         });
 
-        async function handleInstallRequest(sourceWin) {
+        function openInstallSheet(sourceWin) {
             activeSourceWindow = sourceWin || gasFrame.contentWindow;
+            const fb = document.getElementById('installFallback');
+            fb.classList.remove('show');
+            fb.innerHTML = '';
+            document.getElementById('installOverlay').classList.add('open');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installOverlay').classList.remove('open');
+        }
+
+        document.getElementById('btnInstallConfirm').addEventListener('click', async function() {
             if (deferredInstallPrompt) {
                 deferredInstallPrompt.prompt();
                 const choice = await deferredInstallPrompt.userChoice;
                 if (choice && choice.outcome === 'accepted') {
+                    closeInstallModal();
                     postToChild({ type: 'OM_APP_INSTALLED' });
                 }
                 deferredInstallPrompt = null;
@@ -193,31 +263,30 @@
             }
 
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-            const body = document.getElementById('installBody');
+            const fb = document.getElementById('installFallback');
             if (isIOS) {
-                body.innerHTML =
+                fb.innerHTML =
                     '<strong>วิธีติดตั้งบน iPhone / iPad (Safari):</strong>' +
                     '<ol>' +
                     '<li>กดปุ่ม <strong>แชร์ (Share)</strong> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่างจอ</li>' +
-                    '<li>เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
+                    '<li>เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
                     '<li>กด <strong>เพิ่ม (Add)</strong> มุมขวาบน</li>' +
                     '</ol>';
             } else {
-                body.innerHTML =
-                    '<strong>วิธีติดตั้งแอปลงมือถือ (Android / Chrome):</strong>' +
+                fb.innerHTML =
+                    '<strong>หากหน้าต่างติดตั้งอัตโนมัติไม่เด้งขึ้น ให้ทำตามนี้:</strong>' +
                     '<ol>' +
-                    '<li>กดปุ่มเมนู <strong>⋮</strong> (จุดสามจุดมุมขวาบนของเบราว์เซอร์)</li>' +
+                    '<li>กดปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์ Chrome</li>' +
                     '<li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong></li>' +
-                    '<li>กดยืนยัน <strong>ติดตั้ง</strong></li>' +
-                    '</ol>' +
-                    '<div class="install-note">หากเคยติดตั้งแอปไว้แล้ว สามารถเปิดใช้งานจากไอคอนบนหน้าจอหลักได้ทันที</div>';
+                    '</ol>';
             }
-            document.getElementById('installOverlay').classList.add('open');
-        }
+            fb.classList.add('show');
+        });
 
-        function closeInstallModal() {
-            document.getElementById('installOverlay').classList.remove('open');
-        }
+        document.getElementById('btnInstallLater').addEventListener('click', closeInstallModal);
+        document.getElementById('installOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeInstallModal();
+        });
 
         /* ============ 2. ตรวจสอบมาตรฐาน ISO 6346 ============ */
         function checkIso6346(code) {
@@ -374,7 +443,6 @@
 
         /* ============ 4. ผูกเหตุการณ์และรับคำสั่งจาก Apps Script ============ */
         document.getElementById('scanCloseBtn').addEventListener('click', closeContainerScanner);
-        document.getElementById('installCloseBtn').addEventListener('click', closeInstallModal);
 
         document.getElementById('btnCapture').addEventListener('click', function() {
             const video = document.getElementById('camVideo');
@@ -406,7 +474,7 @@
             if (e.data.type === 'OM_OPEN_CONTAINER_SCANNER') {
                 openContainerScanner(e.source);
             } else if (e.data.type === 'OM_OPEN_INSTALL') {
-                handleInstallRequest(e.source);
+                openInstallSheet(e.source);
             }
         });
 
