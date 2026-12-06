@@ -128,7 +128,7 @@ const isStandalone = window.matchMedia('(display-mode: standalone)').matches
   || urlParams.get('standalone') === '1'
   || isInstalledSaved;
 
-const baseUrl = "https://script.google.com/macros/s/AKfycbznBzPrANdJ6nD72DYVaEQZI6VxoEvghFeodqN186iI2df1FDZ8lUbHQmaFHDeEFdbOHA/exec";
+const baseUrl = "https://script.google.com/macros/s/AKfycbzZn9fFZy97_Es4hiN0EVyKxxVOx5YheoE9WitLqRlTRJUrXnihMDzxnt2PEALBy2oDig/exec";
 const targetUrl = new URL(baseUrl);
 if (page) targetUrl.searchParams.set('page', page);
 if (isStandalone) targetUrl.searchParams.set('standalone', '1');
