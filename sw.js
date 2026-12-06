@@ -1,10 +1,9 @@
-const CACHE_NAME = 'om-container-check-v5';   // แคชไฟล์ของแอป (เปลี่ยนเวอร์ชันเพื่อล้างของเก่า)
+const CACHE_NAME = 'om-container-check-v6';   // แคชไฟล์ของแอป (เปลี่ยนเวอร์ชันเพื่อล้างของเก่า)
 const CDN_CACHE = 'om-cdn-ocr-v1';            // แคชไฟล์ Tesseract จาก CDN (คงไว้ข้ามเวอร์ชัน ไม่ต้องโหลด wasm ใหม่)
 
 const APP_SHELL = [
   './',
   './index.html',
-  './container-ocr.js',
   './manifest.json',
   './logo.png'
 ];
