@@ -1,660 +1,496 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <base target="_top">
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#1d2b36">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="เช็คคืนตู้ OM">
-    <link rel="icon" type="image/png" href="./logo.png">
-    <link rel="apple-touch-icon" href="./logo.png">
-    <link rel="manifest" href="./manifest.json">
-    <title>เช็คคืนตู้ OM</title>
-    <style>
-        * { box-sizing: border-box; }
-        html, body {
-            margin: 0; padding: 0; height: 100%; overflow: hidden;
-            background: #1d2b36;
-            font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans Thai', sans-serif;
-        }
-        #gasFrame {
-            width: 100%; height: 100dvh; border: 0; display: block;
-        }
+<base target="_top">
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1d2b36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="เช็คคืนตู้ OM">
+<link rel="icon" type="image/png" href="./logo.png">
+<link rel="apple-touch-icon" href="./logo.png">
+<link rel="manifest" href="./manifest.json">
+<title>เช็คคืนตู้ OM</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1d2b36;
+  font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans Thai', sans-serif; }
+#gasFrame { width: 100%; height: 100dvh; border: 0; display: block; }
 
-        /* หน้าต่างกล้องสแกนเบอร์ตู้คอนเทนเนอร์ */
-        .overlay {
-            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
-            z-index: 99999; align-items: center; justify-content: center; padding: 14px;
-        }
-        .overlay.open { display: flex; }
-        .modal-box {
-            width: 100%; max-width: 460px; background: #16212a; color: #fff;
-            border-radius: 16px; overflow: hidden;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-        .modal-head {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 16px; background: #1d2b36;
-            border-bottom: 2px solid #c2410c; font-weight: 700; font-size: 1rem;
-        }
-        .close-btn {
-            background: rgba(255, 255, 255, 0.12); border: 0; color: #fff;
-            width: 34px; height: 34px; border-radius: 8px;
-            font-size: 22px; cursor: pointer; line-height: 1;
-        }
-        .cam-wrap {
-            position: relative; width: 100%; aspect-ratio: 4 / 3;
-            background: #000; overflow: hidden;
-        }
-        #camVideo {
-            width: 100%; height: 100%; object-fit: cover; display: block;
-        }
-        .guide-mask {
-            position: absolute; inset: 0; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; pointer-events: none;
-            background: rgba(0, 0, 0, 0.35);
-        }
-        .guide-box {
-            width: 84%; height: 32%;
-            border: 3px solid #ffb68a; border-radius: 12px;
-            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38);
-            background: transparent;
-        }
-        .guide-hint {
-            margin-top: 10px; padding: 4px 12px; border-radius: 999px;
-            background: rgba(0, 0, 0, 0.72); color: #fff;
-            font-size: 0.85rem; font-weight: 600; text-align: center;
-        }
-        .modal-actions {
-            padding: 14px; display: grid; gap: 10px;
-        }
-        .btn-action {
-            appearance: none; border: 0; cursor: pointer; width: 100%;
-            min-height: 48px; padding: 0 16px; border-radius: 12px;
-            font: inherit; font-size: 1rem; font-weight: 700;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .btn-action:disabled { opacity: 0.55; cursor: not-allowed; }
-        .btn-capture { background: #c2410c; color: #fff; }
-        .btn-capture:active:not(:disabled) { background: #9a3412; }
-        .btn-file {
-            background: rgba(255, 255, 255, 0.12); color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.25); font-size: 0.92rem;
-        }
-        .scan-status {
-            text-align: center; font-size: 0.88rem; color: #ffb68a;
-            min-height: 1.3em; margin: 0;
-        }
+/* กล้องสแกนเบอร์ตู้ */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 99999;
+  align-items: center; justify-content: center; padding: 14px; }
+.overlay.open { display: flex; }
+.modal-box { width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; background: #16212a; color: #fff;
+  border-radius: 16px; box-shadow: 0 14px 36px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.14); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;
+  background: #1d2b36; border-bottom: 2px solid #c2410c; font-weight: 700; font-size: 1rem; }
+.close-btn { background: rgba(255,255,255,.12); border: 0; color: #fff; width: 34px; height: 34px;
+  border-radius: 8px; font-size: 22px; cursor: pointer; line-height: 1; }
+.cam-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; overflow: hidden; }
+#camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.guide-mask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; pointer-events: none; background: rgba(0,0,0,.35); }
+.guide-box { width: 84%; height: 32%; border: 3px solid #ffb68a; border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.38); background: transparent; transition: width .2s, height .2s; }
+.guide-hint { margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.72);
+  color: #fff; font-size: .85rem; font-weight: 600; text-align: center; position: absolute; bottom: 8px; }
+.modal-actions { padding: 14px; display: grid; gap: 10px; }
+.btn-action { appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 48px; padding: 0 16px;
+  border-radius: 12px; font: inherit; font-size: 1rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-action:disabled { opacity: .55; cursor: not-allowed; }
+.btn-capture { background: #c2410c; color: #fff; }
+.btn-capture:active:not(:disabled) { background: #9a3412; }
+.btn-file { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); font-size: .92rem; }
+.scan-status { text-align: center; font-size: .88rem; color: #ffb68a; min-height: 1.3em; margin: 0; }
 
-        /* หน้าต่างติดตั้งแอปแบบ Bottom Sheet */
-        .install-overlay {
-            display: none; position: fixed; inset: 0;
-            background: rgba(0, 0, 0, 0.55);
-            z-index: 99999; align-items: flex-end; justify-content: center;
-        }
-        .install-overlay.open { display: flex; }
-        .install-sheet {
-            width: 100%; max-width: 480px;
-            background: #ffffff; color: #14202a;
-            border-radius: 24px 24px 0 0;
-            padding: 28px 22px calc(22px + env(safe-area-inset-bottom));
-            text-align: center;
-            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
-            animation: sheetUp 0.22s ease-out;
-        }
-        @keyframes sheetUp {
-            from { transform: translateY(100%); }
-            to { transform: translateY(0); }
-        }
-        .install-icon {
-            width: 76px; height: 76px; margin: 0 auto 14px;
-            border-radius: 18px; background: #ffffff;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-            padding: 6px; display: grid; place-items: center; overflow: hidden;
-        }
-        .install-icon img {
-            width: 100%; height: 100%; object-fit: contain; display: block;
-        }
-        .install-title {
-            margin: 0 0 8px; font-size: 1.32rem; font-weight: 800; color: #14202a;
-        }
-        .install-desc {
-            margin: 0 0 22px; font-size: 0.95rem; line-height: 1.5; color: #52626f;
-        }
-        .btn-install-now {
-            appearance: none; border: 0; cursor: pointer;
-            width: 100%; min-height: 50px; border-radius: 999px;
-            background: #c2410c; color: #ffffff;
-            font: inherit; font-size: 1.05rem; font-weight: 700;
-            box-shadow: 0 4px 12px rgba(194, 65, 12, 0.3);
-            transition: background-color 0.15s, transform 0.1s;
-        }
-        .btn-install-now:hover { background: #9a3412; }
-        .btn-install-now:active { transform: scale(0.98); }
-        .btn-install-later {
-            appearance: none; border: 0; background: transparent; cursor: pointer;
-            margin-top: 10px; padding: 10px 20px;
-            font: inherit; font-size: 0.95rem; font-weight: 600; color: #52626f;
-        }
-        .install-fallback {
-            display: none; margin-top: 14px; padding: 12px 14px;
-            border-radius: 14px; background: #f1f4f6;
-            text-align: left; font-size: 0.88rem; line-height: 1.55; color: #14202a;
-        }
-        .install-fallback.show { display: block; }
-        .install-fallback ol { margin: 6px 0 0; padding-left: 20px; }
-        .install-fallback li { margin-bottom: 4px; }
-    </style>
+/* ติดตั้งแอปแบบ Bottom Sheet */
+.install-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 99999;
+  align-items: flex-end; justify-content: center; }
+.install-overlay.open { display: flex; }
+.install-sheet { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; background: #fff; color: #14202a;
+  border-radius: 24px 24px 0 0; padding: 28px 22px calc(22px + env(safe-area-inset-bottom)); text-align: center;
+  box-shadow: 0 -10px 30px rgba(0,0,0,.25); animation: sheetUp .22s ease-out; }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.install-icon { width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 18px; background: #fff;
+  border: 1px solid #e2e8f0; box-shadow: 0 4px 14px rgba(0,0,0,.1); padding: 6px; display: grid;
+  place-items: center; overflow: hidden; }
+.install-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.install-title { margin: 0 0 8px; font-size: 1.32rem; font-weight: 800; color: #14202a; }
+.install-desc { margin: 0 0 22px; font-size: .95rem; line-height: 1.5; color: #52626f; }
+.btn-install-now { appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 50px; border-radius: 999px;
+  background: #c2410c; color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(194,65,12,.3); transition: background-color .15s, transform .1s; }
+.btn-install-now:hover { background: #9a3412; }
+.btn-install-now:active { transform: scale(.98); }
+.btn-install-later { appearance: none; border: 0; background: transparent; cursor: pointer; margin-top: 10px;
+  padding: 10px 20px; font: inherit; font-size: .95rem; font-weight: 600; color: #52626f; }
+.install-fallback { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #f1f4f6;
+  text-align: left; font-size: .88rem; line-height: 1.55; color: #14202a; }
+.install-fallback.show { display: block; }
+.install-fallback ol { margin: 6px 0 0; padding-left: 20px; }
+.install-fallback li { margin-bottom: 4px; }
+</style>
 </head>
 <body>
-    <iframe id="gasFrame" scrolling="yes" frameborder="0" allow="camera *; microphone *"></iframe>
+<iframe id="gasFrame" scrolling="yes" frameborder="0" allow="camera *; microphone *"></iframe>
 
-    <!-- หน้าต่างกล้องสแกนเบอร์ตู้คอนเทนเนอร์ -->
-    <div id="scanOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
-        <div class="modal-box">
-            <div class="modal-head">
-                <span id="scanModalTitle">สแกนเบอร์ตู้คอนเทนเนอร์</span>
-                <button type="button" class="close-btn" id="scanCloseBtn" aria-label="ปิด">&times;</button>
-            </div>
-            <div class="cam-wrap">
-                <video id="camVideo" playsinline autoplay muted></video>
-                <div class="guide-mask">
-                    <div class="guide-box"></div>
-                    <div class="guide-hint">วางเบอร์ตู้ 11 หลักให้อยู่ในกรอบ</div>
-                </div>
-            </div>
-            <div class="modal-actions">
-                <p class="scan-status" id="scanStatus"></p>
-                <button type="button" class="btn-action btn-capture" id="btnCapture">ถ่ายภาพและอ่านเบอร์ตู้</button>
-                <button type="button" class="btn-action btn-file" id="btnPickFile">เลือกรูปภาพจากเครื่อง</button>
-                <input type="file" id="fileInput" accept="image/*" hidden>
-            </div>
-        </div>
+<!-- กล้องสแกนเบอร์ตู้ -->
+<div id="scanOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="scanModalTitle">สแกนเบอร์ตู้คอนเทนเนอร์</span>
+      <button type="button" class="close-btn" id="scanCloseBtn" aria-label="ปิด">&times;</button>
     </div>
-
-    <!-- หน้าต่างติดตั้งแอปแบบ Bottom Sheet -->
-    <div id="installOverlay" class="install-overlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
-        <div class="install-sheet">
-            <div class="install-icon">
-                <img
-                    src="./logo.png"
-                    alt="โลโก้ OM Depot"
-                    onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1vdoP_xU0PZfbST7zRN04px9wmKwZCsPz';"
-                />
-            </div>
-            <h2 class="install-title" id="installModalTitle">ติดตั้งแอป เช็คคืนตู้ OM</h2>
-            <p class="install-desc">เปิดจากไอคอนบนหน้าจอได้เหมือนแอปทั่วไป และสแกนเบอร์ตู้ได้สะดวกรวดเร็ว</p>
-            <button type="button" class="btn-install-now" id="btnInstallConfirm">ติดตั้งแอป</button>
-            <div>
-                <button type="button" class="btn-install-later" id="btnInstallLater">ไว้ทีหลัง</button>
-            </div>
-            <div class="install-fallback" id="installFallback"></div>
-        </div>
+    <div class="cam-wrap">
+      <video id="camVideo" playsinline autoplay muted></video>
+      <div class="guide-mask">
+        <div class="guide-box"></div>
+        <div class="guide-hint">วางเบอร์ตู้ 11 หลักให้อยู่ในกรอบ</div>
+      </div>
     </div>
+    <div class="modal-actions">
+      <p class="scan-status" id="scanStatus"></p>
+      <button type="button" class="btn-action btn-capture" id="btnCapture">ถ่ายภาพและอ่านเบอร์ตู้</button>
+      <button type="button" class="btn-action btn-file" id="btnPickFile">เลือกรูปภาพจากเครื่อง</button>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+  </div>
+</div>
 
-    <canvas id="workCanvas" hidden></canvas>
+<!-- ติดตั้งแอป -->
+<div id="installOverlay" class="install-overlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+  <div class="install-sheet">
+    <div class="install-icon">
+      <img src="./logo.png" alt="โลโก้ OM Depot"
+           onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1vdoP_xU0PZfbST7zRN04px9wmKwZCsPz';">
+    </div>
+    <h2 class="install-title" id="installModalTitle">ติดตั้งแอป เช็คคืนตู้ OM</h2>
+    <p class="install-desc">เปิดจากไอคอนบนหน้าจอได้เหมือนแอปทั่วไป และสแกนเบอร์ตู้ได้สะดวกรวดเร็ว</p>
+    <button type="button" class="btn-install-now" id="btnInstallConfirm">ติดตั้งแอป</button>
+    <div><button type="button" class="btn-install-later" id="btnInstallLater">ไว้ทีหลัง</button></div>
+    <div class="install-fallback" id="installFallback"></div>
+  </div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const page = urlParams.get('page');
-        const isInstalledSaved = localStorage.getItem('om_pwa_installed') === '1';
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-            || window.navigator.standalone === true
-            || urlParams.get('standalone') === '1'
-            || isInstalledSaved;
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const page = urlParams.get('page');
+let isInstalledSaved = false;
+try { isInstalledSaved = localStorage.getItem('om_pwa_installed') === '1'; } catch (e) {}
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true
+  || urlParams.get('standalone') === '1'
+  || isInstalledSaved;
 
-        const baseUrl = "https://script.google.com/macros/s/AKfycby7JRV12ajWF8BKy0eHEPhs5e9mib-4izUjC869eOd4caua2EPM3QIG1Zo3uKcK_-vrdQ/exec";
-        const targetUrl = new URL(baseUrl);
-        if (page) targetUrl.searchParams.set('page', page);
-        if (isStandalone) targetUrl.searchParams.set('standalone', '1');
+const baseUrl = "https://script.google.com/macros/s/AKfycby7JRV12ajWF8BKy0eHEPhs5e9mib-4izUjC869eOd4caua2EPM3QIG1Zo3uKcK_-vrdQ/exec";
+const targetUrl = new URL(baseUrl);
+if (page) targetUrl.searchParams.set('page', page);
+if (isStandalone) targetUrl.searchParams.set('standalone', '1');
 
-        const gasFrame = document.getElementById('gasFrame');
-        gasFrame.src = targetUrl.toString();
+const gasFrame = document.getElementById('gasFrame');
+gasFrame.src = targetUrl.toString();
 
-        let activeSourceWindow = null;
-        let innerAppWindow = null;
-        let mediaStream = null;
-        let deferredInstallPrompt = null;
+let activeSourceWindow = null;
+let innerAppWindow = null;
+let deferredInstallPrompt = null;
 
-        function postToChild(payload) {
-            const win = innerAppWindow || activeSourceWindow || gasFrame.contentWindow;
-            if (win) win.postMessage(payload, '*');
-        }
+function postToChild(payload) {
+  const win = innerAppWindow || activeSourceWindow || gasFrame.contentWindow;
+  if (win) win.postMessage(payload, '*');
+}
 
-        function markAppInstalled() {
-            try { localStorage.setItem('om_pwa_installed', '1'); } catch (err) {}
-            closeInstallModal();
-            if (innerAppWindow) {
-                innerAppWindow.postMessage({ type: 'OM_APP_INSTALLED' }, '*');
-            } else {
-                const reloadUrl = new URL(gasFrame.src);
-                reloadUrl.searchParams.set('standalone', '1');
-                gasFrame.src = reloadUrl.toString();
-            }
-        }
+function markAppInstalled() {
+  try { localStorage.setItem('om_pwa_installed', '1'); } catch (err) {}
+  closeInstallModal();
+  if (innerAppWindow) {
+    innerAppWindow.postMessage({ type: 'OM_APP_INSTALLED' }, '*');
+  } else {
+    const reloadUrl = new URL(gasFrame.src);
+    reloadUrl.searchParams.set('standalone', '1');
+    gasFrame.src = reloadUrl.toString();
+  }
+}
 
-        /* ============ 1. ระบบติดตั้งแอป (PWA Install) ============ */
-        window.addEventListener('beforeinstallprompt', function(e) {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) {
-                openInstallSheet();
-            }
-        });
+/* ============ 1. ระบบติดตั้งแอป (PWA Install) ============ */
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) openInstallSheet();
+});
 
-        window.addEventListener('appinstalled', function() {
-            deferredInstallPrompt = null;
-            markAppInstalled();
-        });
+window.addEventListener('appinstalled', function () {
+  deferredInstallPrompt = null;
+  markAppInstalled();
+});
 
-        function openInstallSheet(sourceWin) {
-            if (sourceWin) {
-                innerAppWindow = sourceWin;
-                activeSourceWindow = sourceWin;
-            }
-            const fb = document.getElementById('installFallback');
-            fb.classList.remove('show');
-            fb.innerHTML = '';
-            document.getElementById('installOverlay').classList.add('open');
-        }
+function openInstallSheet(sourceWin) {
+  if (sourceWin) { innerAppWindow = sourceWin; activeSourceWindow = sourceWin; }
+  const fb = document.getElementById('installFallback');
+  fb.classList.remove('show');
+  fb.innerHTML = '';
+  document.getElementById('installOverlay').classList.add('open');
+}
 
-        function closeInstallModal() {
-            document.getElementById('installOverlay').classList.remove('open');
-            try { sessionStorage.setItem('om_install_dismissed', '1'); } catch (err) {}
-        }
+function closeInstallModal() {
+  document.getElementById('installOverlay').classList.remove('open');
+  try { sessionStorage.setItem('om_install_dismissed', '1'); } catch (err) {}
+}
 
-        document.getElementById('btnInstallConfirm').addEventListener('click', async function() {
-            if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                const choice = await deferredInstallPrompt.userChoice;
-                if (choice && choice.outcome === 'accepted') {
-                    markAppInstalled();
-                }
-                deferredInstallPrompt = null;
-                return;
-            }
+document.getElementById('btnInstallConfirm').addEventListener('click', async function () {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice && choice.outcome === 'accepted') markAppInstalled();
+    deferredInstallPrompt = null;
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const isInApp = /Line\/|FBAN|FBAV|Instagram/i.test(ua);
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const fb = document.getElementById('installFallback');
+  const doneBtnHtml =
+    '<div style="margin-top:10px;text-align:center;">' +
+    '<button type="button" id="btnManualDone" style="appearance:none;border:0;background:#1d2b36;color:#fff;padding:9px 16px;border-radius:999px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;">ติดตั้งเรียบร้อยแล้ว (ซ่อนปุ่มติดตั้ง)</button></div>';
 
-            const ua = navigator.userAgent || '';
-            const isInApp = /Line\/|FBAN|FBAV|Instagram/i.test(ua);
-            const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-            const fb = document.getElementById('installFallback');
-            const doneBtnHtml =
-                '<div style="margin-top:10px;text-align:center;">' +
-                '<button type="button" id="btnManualDone" style="appearance:none;border:0;background:#1d2b36;color:#fff;padding:9px 16px;border-radius:999px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;">ติดตั้งเรียบร้อยแล้ว (ซ่อนปุ่มติดตั้ง)</button>' +
-                '</div>';
+  if (isInApp) {
+    fb.innerHTML = '<strong>คุณกำลังเปิดผ่านแอปแชท (LINE / Facebook):</strong><ol>' +
+      '<li>กดปุ่มเมนู <strong>⋮</strong> หรือไอคอนแชร์มุมขวาบน/ล่าง</li>' +
+      '<li>เลือก <strong>เปิดในเบราว์เซอร์เริ่มต้น (Open in Chrome / Safari)</strong></li>' +
+      '<li>จากนั้นกดปุ่ม <strong>ติดตั้งแอป</strong> อีกครั้ง</li></ol>';
+  } else if (isIOS) {
+    fb.innerHTML = '<strong>วิธีติดตั้งบน iPhone / iPad (Safari):</strong><ol>' +
+      '<li>กดปุ่ม <strong>แชร์ (Share)</strong> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่างจอ</li>' +
+      '<li>เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
+      '<li>กด <strong>เพิ่ม (Add)</strong> มุมขวาบน</li></ol>' + doneBtnHtml;
+  } else {
+    fb.innerHTML = '<strong>หากหน้าต่างติดตั้งอัตโนมัติไม่เด้งขึ้น ให้ทำตามนี้:</strong><ol>' +
+      '<li>กดปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์ Chrome</li>' +
+      '<li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong></li></ol>' + doneBtnHtml;
+  }
+  fb.classList.add('show');
+  const manualBtn = document.getElementById('btnManualDone');
+  if (manualBtn) manualBtn.addEventListener('click', markAppInstalled);
+});
 
-            if (isInApp) {
-                fb.innerHTML =
-                    '<strong>คุณกำลังเปิดผ่านแอปแชท (LINE / Facebook):</strong>' +
-                    '<ol>' +
-                    '<li>กดปุ่มเมนู <strong>⋮</strong> หรือไอคอนแชร์มุมขวาบน/ล่าง</li>' +
-                    '<li>เลือก <strong>เปิดในเบราว์เซอร์เริ่มต้น (Open in Chrome / Safari)</strong></li>' +
-                    '<li>จากนั้นกดปุ่ม <strong>ติดตั้งแอป</strong> อีกครั้ง</li>' +
-                    '</ol>';
-            } else if (isIOS) {
-                fb.innerHTML =
-                    '<strong>วิธีติดตั้งบน iPhone / iPad (Safari):</strong>' +
-                    '<ol>' +
-                    '<li>กดปุ่ม <strong>แชร์ (Share)</strong> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่างจอ</li>' +
-                    '<li>เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>' +
-                    '<li>กด <strong>เพิ่ม (Add)</strong> มุมขวาบน</li>' +
-                    '</ol>' + doneBtnHtml;
-            } else {
-                fb.innerHTML =
-                    '<strong>หากหน้าต่างติดตั้งอัตโนมัติไม่เด้งขึ้น ให้ทำตามนี้:</strong>' +
-                    '<ol>' +
-                    '<li>กดปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์ Chrome</li>' +
-                    '<li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong></li>' +
-                    '</ol>' + doneBtnHtml;
-            }
-            fb.classList.add('show');
-            const manualBtn = document.getElementById('btnManualDone');
-            if (manualBtn) {
-                manualBtn.addEventListener('click', markAppInstalled);
-            }
-        });
+document.getElementById('btnInstallLater').addEventListener('click', closeInstallModal);
+document.getElementById('installOverlay').addEventListener('click', function (e) {
+  if (e.target === this) closeInstallModal();
+});
 
-        document.getElementById('btnInstallLater').addEventListener('click', closeInstallModal);
-        document.getElementById('installOverlay').addEventListener('click', function(e) {
-            if (e.target === this) closeInstallModal();
-        });
+/* ============ 2. ISO 6346 + แก้ตัวอักษรที่ OCR สับสน ============ */
+const CX_VAL = {A:10,B:12,C:13,D:14,E:15,F:16,G:17,H:18,I:19,J:20,K:21,L:23,M:24,N:25,O:26,P:27,Q:28,R:29,S:30,T:31,U:32,V:34,W:35,X:36,Y:37,Z:38};
+const CX_GROUPS = ['O0DQ', 'I1L', 'Z2', 'S5', 'G6', 'B8', 'UV'];
+const CX_TO_LETTER = {'0':'O','1':'I','2':'Z','5':'S','6':'G','8':'B'};
+const CX_TO_DIGIT = {O:'0',D:'0',Q:'0',I:'1',L:'1',Z:'2',S:'5',G:'6',B:'8'};
 
-        /* ============ 2. ตรวจสอบมาตรฐาน ISO 6346 ============ */
-        function computeIso6346CheckDigit(prefix10) {
-            if (!/^[A-Z]{4}\d{6}$/.test(prefix10)) return -1;
-            const charValues = {
-                A: 10, B: 12, C: 13, D: 14, E: 15, F: 16, G: 17, H: 18, I: 19,
-                J: 20, K: 21, L: 23, M: 24, N: 25, O: 26, P: 27, Q: 28, R: 29,
-                S: 30, T: 31, U: 32, V: 34, W: 35, X: 36, Y: 37, Z: 38
-            };
-            let sum = 0;
-            for (let i = 0; i < 10; i++) {
-                const ch = prefix10[i];
-                const val = i < 4 ? charValues[ch] : Number(ch);
-                sum += val * Math.pow(2, i);
-            }
-            return (sum % 11) % 10;
-        }
+function computeIso6346CheckDigit(p10) {
+  if (!/^[A-Z]{4}\d{6}$/.test(p10)) return -1;
+  let s = 0;
+  for (let i = 0; i < 10; i++) s += (i < 4 ? CX_VAL[p10[i]] : Number(p10[i])) * Math.pow(2, i);
+  return (s % 11) % 10;
+}
+function checkIso6346(c) { return /^[A-Z]{4}\d{7}$/.test(c) && computeIso6346CheckDigit(c.slice(0, 10)) === Number(c[10]); }
 
-        function checkIso6346(code) {
-            if (!/^[A-Z]{4}\d{7}$/.test(code)) return false;
-            const expectedCheck = computeIso6346CheckDigit(code.slice(0, 10));
-            return expectedCheck === Number(code[10]);
-        }
+function cxNormalize(s) {   // 4 ตัวแรกเป็นตัวอักษร ที่เหลือเป็นตัวเลข
+  let o = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    o += i < 4 ? (/[A-Z]/.test(c) ? c : (CX_TO_LETTER[c] || c)) : (/\d/.test(c) ? c : (CX_TO_DIGIT[c] || c));
+  }
+  return o;
+}
+function cxTryRepair(code) {   // เปลี่ยนทีละตำแหน่ง รับเมื่อผ่าน check digit "แบบเดียว"
+  const hits = new Set();
+  for (let i = 0; i < 11; i++) {
+    const g = CX_GROUPS.find(x => x.includes(code[i]));
+    if (!g) continue;
+    for (const alt of g) {
+      if (alt === code[i] || (i < 4) !== /[A-Z]/.test(alt)) continue;
+      const t = code.slice(0, i) + alt + code.slice(i + 1);
+      if (checkIso6346(t)) hits.add(t);
+    }
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
 
-        function extractContainerCode(rawText) {
-            const toLetters = s => s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z').replace(/6/g, 'G');
-            const toDigits = s => s.replace(/[ODQ]/g, '0').replace(/[IL]/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/G/g, '6').replace(/B/g, '8');
+function extractContainerCode(rawText) {
+  const lines = String(rawText || '').toUpperCase().split(/[\r\n]+/);
+  const segs = [];
+  lines.forEach(l => { const c = l.replace(/[^A-Z0-9]/g, ''); if (c.length >= 7) segs.push(c); });
+  const joined = lines.join('').replace(/[^A-Z0-9]/g, '');
+  if (joined.length >= 10) segs.push(joined);
+  let fb11 = '', fb10 = '';
+  const tryCand = cand => {
+    if (!/^[A-Z]{4}\d{7}$/.test(cand)) return null;
+    if (checkIso6346(cand)) return { code: cand, isoValid: true };
+    const f = cxTryRepair(cand);
+    return f ? { code: f, isoValid: true, repaired: true } : null;
+  };
+  for (const seg of segs) {
+    for (let i = 0; i <= seg.length - 11; i++) {          // 11 หลักมาตรฐาน
+      const cand = cxNormalize(seg.slice(i, i + 11));
+      const r = tryCand(cand); if (r) return r;
+      if (!fb11 && /^[A-Z]{4}\d{7}$/.test(cand)) fb11 = cand;
+    }
+    for (let i = 0; i <= seg.length - 12; i++) {          // มีขีดคั่นถูกอ่านเป็น 1/I/L
+      const s = seg.slice(i, i + 12);
+      if (/[1IL]/.test(s[4])) { const r = tryCand(cxNormalize(s.slice(0, 4) + s.slice(5))); if (r) return r; }
+    }
+    for (let i = 0; i <= seg.length - 10 && !fb10; i++) { // เลขตัวสุดท้ายในกรอบอ่านไม่ติด → คำนวณให้ (ไม่ยืนยัน)
+      const p10 = cxNormalize(seg.slice(i, i + 10));
+      if (/^[A-Z]{4}\d{6}$/.test(p10) && /[UJZ]/.test(p10[3])) fb10 = p10 + computeIso6346CheckDigit(p10);
+    }
+  }
+  if (fb11) return { code: fb11, isoValid: false };
+  if (fb10) return { code: fb10, isoValid: false };
+  return null;
+}
 
-            const rawLines = String(rawText || '').toUpperCase().split(/[\r\n]+/);
-            const segments = [];
-            rawLines.forEach(line => {
-                const c = line.replace(/[^A-Z0-9]/g, '');
-                if (c.length >= 10) segments.push(c);
-            });
-            const joined = rawLines.join('').replace(/[^A-Z0-9]/g, '');
-            if (joined.length >= 10) segments.push(joined);
+/* ============ 3. กล้อง สแกนสด และ OCR (Tesseract.js) ============ */
+let cxWorker = null, cxStream = null, cxLive = false, cxBusy = false, cxTimer = null;
+let cxVotes = {}, cxFrame = 0, cxVertical = false, cxView = { w: 0, h: 0 };
 
-            let fallback11 = '';
-            let fallback10 = '';
+async function cxGetWorker() {
+  if (cxWorker) return cxWorker;
+  if (typeof Tesseract === 'undefined') throw new Error('โหลดระบบอ่านภาพ (OCR) ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+  const w = await Tesseract.createWorker('eng');
+  await w.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', tessedit_pageseg_mode: '6', user_defined_dpi: '300' });
+  return (cxWorker = w);
+}
 
-            for (let sIdx = 0; sIdx < segments.length; sIdx++) {
-                const cleaned = segments[sIdx];
+function cxGuideRect(src, useView) {   // ครอปตรงกรอบสีส้ม (คิด object-fit: cover)
+  const W = src.videoWidth || src.naturalWidth || src.width, H = src.videoHeight || src.naturalHeight || src.height;
+  let vx = 0, vy = 0, vw = W, vh = H;
+  if (useView && cxView.w && cxView.h) {
+    const er = cxView.w / cxView.h, vr = W / H;
+    if (vr > er) { vw = Math.round(H * er); vx = Math.round((W - vw) / 2); }
+    else { vh = Math.round(W / er); vy = Math.round((H - vh) / 2); }
+  }
+  const w = Math.round(vw * (cxVertical ? 0.38 : 0.88)), h = Math.round(vh * (cxVertical ? 0.88 : 0.38));
+  return { sx: vx + Math.round((vw - w) / 2), sy: vy + Math.round((vh - h) / 2), sw: w, sh: h };
+}
 
-                // 1) ค้นหาแบบ 11 หลักมาตรฐาน (4 ตัวอักษร + 7 ตัวเลข)
-                for (let i = 0; i <= cleaned.length - 11; i++) {
-                    const slice = cleaned.slice(i, i + 11);
-                    const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(4, 11));
-                    if (/^[A-Z]{4}\d{7}$/.test(candidate)) {
-                        if (checkIso6346(candidate)) {
-                            return { code: candidate, isoValid: true };
-                        }
-                        if (!fallback11) fallback11 = candidate;
-                    }
-                }
+function cxPrepare(src, rect, lightOnDark, maxDim) {   // ขาว-ดำแบบ adaptive threshold
+  const sc = Math.min(2.5, maxDim / Math.max(rect.sw, rect.sh));
+  const iw = Math.max(1, Math.round(rect.sw * sc)), ih = Math.max(1, Math.round(rect.sh * sc)), pad = 28;
+  const canvas = document.createElement('canvas');
+  canvas.width = iw + pad * 2; canvas.height = ih + pad * 2;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(src, rect.sx, rect.sy, rect.sw, rect.sh, pad, pad, iw, ih);
+  const img = ctx.getImageData(pad, pad, iw, ih), d = img.data, gray = new Float32Array(iw * ih);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) gray[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const st = iw + 1, ii = new Float64Array(st * (ih + 1));
+  for (let y = 0; y < ih; y++) {
+    let row = 0;
+    for (let x = 0; x < iw; x++) { row += gray[y * iw + x]; ii[(y + 1) * st + x + 1] = ii[y * st + x + 1] + row; }
+  }
+  const r = Math.max(14, Math.round(Math.max(iw, ih) * 0.045)), off = 10;
+  for (let y = 0; y < ih; y++) {
+    const y1 = Math.max(0, y - r), y2 = Math.min(ih - 1, y + r);
+    for (let x = 0; x < iw; x++) {
+      const x1 = Math.max(0, x - r), x2 = Math.min(iw - 1, x + r);
+      const mean = (ii[(y2 + 1) * st + x2 + 1] - ii[y1 * st + x2 + 1] - ii[(y2 + 1) * st + x1] + ii[y1 * st + x1]) / ((y2 - y1 + 1) * (x2 - x1 + 1));
+      const g = gray[y * iw + x], ink = lightOnDark ? (g - mean) > off : (mean - g) > off, k = (y * iw + x) * 4, v = ink ? 0 : 255;
+      d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, pad, pad);
+  return canvas;
+}
 
-                // 2) กรณีเหล็กกลอนประตูคั่นกลางระหว่างตัวอักษรกับตัวเลขถูกอ่านเป็น 1, I หรือ L (12 ตัว)
-                for (let i = 0; i <= cleaned.length - 12; i++) {
-                    const slice = cleaned.slice(i, i + 12);
-                    if (/^[1IL]$/.test(slice[4])) {
-                        const candidate = toLetters(slice.slice(0, 4)) + toDigits(slice.slice(5, 12));
-                        if (/^[A-Z]{4}\d{7}$/.test(candidate) && checkIso6346(candidate)) {
-                            return { code: candidate, isoValid: true };
-                        }
-                    }
-                }
+function cxSetStatus(t) { document.getElementById('scanStatus').textContent = t; }
 
-                // 3) กรณีเลขตัวสุดท้ายอยู่ในกรอบสี่เหลี่ยมแล้ว OCR อ่านไม่ติด (ได้ 10 ตัว: 4 ตัวอักษร + 6 ตัวเลข)
-                if (!fallback10 && cleaned.length >= 10) {
-                    const slice10 = cleaned.slice(0, 10);
-                    const prefix10 = toLetters(slice10.slice(0, 4)) + toDigits(slice10.slice(4, 10));
-                    if (/^[A-Z]{4}\d{6}$/.test(prefix10)) {
-                        const chk = computeIso6346CheckDigit(prefix10);
-                        if (chk >= 0) fallback10 = prefix10 + String(chk);
-                    }
-                }
-            }
+function cxEnsureVerticalButton() {
+  if (document.getElementById('btnVertical')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'btnVertical'; btn.className = 'btn-action btn-file';
+  btn.textContent = 'โหมดเบอร์แนวตั้ง: ปิด';
+  btn.addEventListener('click', function () {
+    cxVertical = !cxVertical;
+    btn.textContent = 'โหมดเบอร์แนวตั้ง: ' + (cxVertical ? 'เปิด' : 'ปิด');
+    const g = document.querySelector('#scanOverlay .guide-box');
+    g.style.width = cxVertical ? '32%' : '84%'; g.style.height = cxVertical ? '84%' : '32%';
+    cxVotes = {};
+  });
+  document.querySelector('#scanOverlay .modal-actions').appendChild(btn);
+}
 
-            if (fallback11) return { code: fallback11, isoValid: false };
-            if (fallback10) return { code: fallback10, isoValid: false };
-            return null;
-        }
+async function openContainerScanner(sourceWin) {
+  activeSourceWindow = sourceWin || gasFrame.contentWindow;
+  cxVotes = {}; cxFrame = 0;
+  cxSetStatus('กำลังเปิดกล้อง...');
+  document.getElementById('btnCapture').disabled = true;
+  document.getElementById('scanOverlay').classList.add('open');
+  cxEnsureVerticalButton();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no camera');
+    cxStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const video = document.getElementById('camVideo');
+    video.srcObject = cxStream;
+    await video.play();
+    document.getElementById('btnCapture').disabled = false;
+    cxSetStatus('กำลังโหลดระบบอ่านภาพ...');
+    await cxGetWorker();
+    cxLive = true;
+    cxSetStatus('สแกนอัตโนมัติ: เล็งเบอร์ตู้ให้อยู่ในกรอบ');
+    cxTimer = setTimeout(cxLiveTick, 300);
+  } catch (err) {
+    cxSetStatus('เปิดกล้องสดไม่ได้ กรุณากด "เลือกรูปภาพจากเครื่อง"');
+  }
+}
 
-        /* ============ 3. กล้องสแกนและการอ่าน OCR ============ */
-        async function openContainerScanner(sourceWin) {
-            activeSourceWindow = sourceWin || gasFrame.contentWindow;
-            const statusEl = document.getElementById('scanStatus');
-            statusEl.textContent = 'กำลังเปิดกล้อง...';
-            document.getElementById('btnCapture').disabled = true;
-            document.getElementById('scanOverlay').classList.add('open');
+function closeContainerScanner() {
+  cxLive = false; clearTimeout(cxTimer);
+  document.getElementById('scanOverlay').classList.remove('open');
+  if (cxStream) { cxStream.getTracks().forEach(t => t.stop()); cxStream = null; }
+  document.getElementById('camVideo').srcObject = null;
+}
 
-            try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error('เบราว์เซอร์ไม่รองรับการเปิดกล้องสด');
-                }
-                mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { ideal: 'environment' },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                });
-                const video = document.getElementById('camVideo');
-                video.srcObject = mediaStream;
-                await video.play();
-                statusEl.textContent = 'เล็งเบอร์ตู้ให้ชัด แล้วกดปุ่มถ่ายภาพ';
-                document.getElementById('btnCapture').disabled = false;
-            } catch (err) {
-                statusEl.textContent = 'เปิดกล้องสดไม่ได้ กรุณากด "เลือกรูปภาพจากเครื่อง"';
-            }
-        }
+async function cxLiveTick() {   // อ่านเฟรมสดต่อเนื่อง ต้องเจอเบอร์เดิมที่ผ่าน check digit 2 เฟรมถึงยืนยัน
+  if (!cxLive) return;
+  if (cxBusy) { cxTimer = setTimeout(cxLiveTick, 200); return; }
+  const v = document.getElementById('camVideo');
+  if (!v.videoWidth) { cxTimer = setTimeout(cxLiveTick, 300); return; }
+  cxBusy = true;
+  try {
+    if (v.clientWidth) cxView = { w: v.clientWidth, h: v.clientHeight };
+    const w = await cxGetWorker();
+    const res = await w.recognize(cxPrepare(v, cxGuideRect(v, true), cxFrame++ % 2 === 0, 1100));
+    const p = extractContainerCode(res && res.data ? res.data.text : '');
+    if (cxLive && p && p.isoValid) {
+      cxVotes[p.code] = (cxVotes[p.code] || 0) + 1;
+      cxSetStatus('พบ ' + p.code + ' (' + cxVotes[p.code] + '/2)');
+      if (cxVotes[p.code] >= 2) {
+        closeContainerScanner();
+        postToChild({ type: 'OM_CONTAINER_RESULT', code: p.code, isoValid: true });
+        cxBusy = false;
+        return;
+      }
+    }
+  } catch (e) {}
+  cxBusy = false;
+  if (cxLive) cxTimer = setTimeout(cxLiveTick, 150);
+}
 
-        function closeContainerScanner() {
-            document.getElementById('scanOverlay').classList.remove('open');
-            if (mediaStream) {
-                mediaStream.getTracks().forEach(t => t.stop());
-                mediaStream = null;
-            }
-            const video = document.getElementById('camVideo');
-            video.srcObject = null;
-        }
+async function runOcrMultiPass(sourceEl, cropToGuide) {   // ถ่ายภาพเอง / เลือกรูปจากเครื่อง
+  postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังอ่านเบอร์ตู้จากภาพ...', pct: 15 });
+  try {
+    while (cxBusy) await new Promise(r => setTimeout(r, 100));
+    const w = await cxGetWorker();
+    const rect = cropToGuide ? cxGuideRect(sourceEl, true)
+      : { sx: 0, sy: 0, sw: sourceEl.naturalWidth || sourceEl.width, sh: sourceEl.naturalHeight || sourceEl.height };
+    let best = null;
+    for (let i = 0; i < 2; i++) {
+      postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: i === 0 ? 'กำลังวิเคราะห์ตัวอักษร...' : 'กำลังตรวจสอบความคมชัดเพิ่มเติม...', pct: 25 + i * 40 });
+      const res = await w.recognize(cxPrepare(sourceEl, rect, i === 0, cropToGuide ? 1400 : 1800));
+      const p = extractContainerCode(res && res.data ? res.data.text : '');
+      if (p && p.isoValid) { best = p; break; }
+      if (p && !best) best = p;
+    }
+    if (best) postToChild({ type: 'OM_CONTAINER_RESULT', code: best.code, isoValid: best.isoValid });
+    else postToChild({ type: 'OM_CONTAINER_ERROR', text: 'ไม่พบเบอร์ตู้ 11 หลักในภาพ กรุณาถ่ายให้เห็นตัวอักษรชัดเจนขึ้น' });
+  } catch (err) {
+    postToChild({ type: 'OM_CONTAINER_ERROR', text: 'เกิดข้อผิดพลาดในการอ่านภาพ: ' + (err && err.message ? err.message : 'ลองใหม่อีกครั้ง') });
+  }
+}
 
-        // แปลงภาพเป็นขาว-ดำคมชัดแบบ Adaptive Local Thresholding พร้อมขอบขาวรอบภาพ
-        function buildBinarizedCanvas(sourceEl, cropToGuide, lightTextOnDark) {
-            const canvas = document.getElementById('workCanvas');
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+/* ============ 4. ผูกเหตุการณ์และรับคำสั่งจาก Apps Script ============ */
+document.getElementById('scanCloseBtn').addEventListener('click', closeContainerScanner);
 
-            const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width;
-            const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height;
+document.getElementById('btnCapture').addEventListener('click', function () {
+  const video = document.getElementById('camVideo');
+  if (!video.videoWidth) return;
+  if (video.clientWidth) cxView = { w: video.clientWidth, h: video.clientHeight };
+  const snapshot = document.createElement('canvas');
+  snapshot.width = video.videoWidth;
+  snapshot.height = video.videoHeight;
+  snapshot.getContext('2d').drawImage(video, 0, 0);
+  closeContainerScanner();
+  runOcrMultiPass(snapshot, true);
+});
 
-            let sx = 0, sy = 0, sw = srcW, sh = srcH;
-            if (cropToGuide && sourceEl.clientWidth && sourceEl.clientHeight) {
-                // คำนวณพื้นที่ที่มองเห็นจริงภายใต้ object-fit: cover
-                const elRatio = sourceEl.clientWidth / sourceEl.clientHeight;
-                const vidRatio = srcW / srcH;
-                let visW = srcW, visH = srcH, visX = 0, visY = 0;
-                if (vidRatio > elRatio) {
-                    visW = Math.round(srcH * elRatio);
-                    visX = Math.round((srcW - visW) / 2);
-                } else {
-                    visH = Math.round(srcW / elRatio);
-                    visY = Math.round((srcH - visH) / 2);
-                }
-                sw = Math.round(visW * 0.88);
-                sh = Math.round(visH * 0.38);
-                sx = visX + Math.round((visW - sw) / 2);
-                sy = visY + Math.round((visH - sh) / 2);
-            } else if (cropToGuide) {
-                sw = Math.round(srcW * 0.88);
-                sh = Math.round(srcH * 0.38);
-                sx = Math.round((srcW - sw) / 2);
-                sy = Math.round((srcH - sh) / 2);
-            }
+document.getElementById('btnPickFile').addEventListener('click', function () {
+  document.getElementById('fileInput').click();
+});
 
-            const targetW = Math.min(1100, Math.max(640, sw));
-            const scale = targetW / Math.max(sw, 1);
-            const innerW = Math.round(sw * scale);
-            const innerH = Math.round(sh * scale);
-            const pad = 28;
+document.getElementById('fileInput').addEventListener('change', function (e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  closeContainerScanner();
+  const img = new Image();
+  const objUrl = URL.createObjectURL(file);
+  img.onload = function () { URL.revokeObjectURL(objUrl); runOcrMultiPass(img, false); };
+  img.onerror = function () {
+    URL.revokeObjectURL(objUrl);
+    postToChild({ type: 'OM_CONTAINER_ERROR', text: 'เปิดไฟล์รูปภาพนี้ไม่ได้ กรุณาลองรูปอื่น' });
+  };
+  img.src = objUrl;
+  e.target.value = '';
+});
 
-            canvas.width = innerW + pad * 2;
-            canvas.height = innerH + pad * 2;
+window.addEventListener('message', function (e) {
+  if (!e.data || !e.data.type) return;
+  if (e.source) innerAppWindow = e.source;
+  if (e.data.type === 'OM_OPEN_CONTAINER_SCANNER') openContainerScanner(e.source);
+  else if (e.data.type === 'OM_OPEN_INSTALL') openInstallSheet(e.source);
+});
 
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(sourceEl, sx, sy, sw, sh, pad, pad, innerW, innerH);
-
-            const imgData = ctx.getImageData(pad, pad, innerW, innerH);
-            const d = imgData.data;
-            const gray = new Float32Array(innerW * innerH);
-            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-                gray[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            }
-
-            // Integral Image สำหรับคำนวณค่าเฉลี่ยความสว่างเฉพาะจุด (แก้ปัญหาแสงสะท้อน/เงาบนตู้)
-            const stride = innerW + 1;
-            const ii = new Float64Array(stride * (innerH + 1));
-            for (let y = 0; y < innerH; y++) {
-                let rowSum = 0;
-                const rowOff = y * innerW;
-                const iiRow = (y + 1) * stride;
-                const iiPrev = y * stride;
-                for (let x = 0; x < innerW; x++) {
-                    rowSum += gray[rowOff + x];
-                    ii[iiRow + x + 1] = ii[iiPrev + x + 1] + rowSum;
-                }
-            }
-
-            const r = Math.max(14, Math.round(innerW * 0.045));
-            const offset = 10;
-            for (let y = 0; y < innerH; y++) {
-                const y1 = Math.max(0, y - r);
-                const y2 = Math.min(innerH - 1, y + r);
-                const rowOff = y * innerW;
-                for (let x = 0; x < innerW; x++) {
-                    const x1 = Math.max(0, x - r);
-                    const x2 = Math.min(innerW - 1, x + r);
-                    const area = (y2 - y1 + 1) * (x2 - x1 + 1);
-                    const sum = ii[(y2 + 1) * stride + (x2 + 1)]
-                              - ii[y1 * stride + (x2 + 1)]
-                              - ii[(y2 + 1) * stride + x1]
-                              + ii[y1 * stride + x1];
-                    const mean = sum / area;
-                    const g = gray[rowOff + x];
-                    const isInk = lightTextOnDark ? ((g - mean) > offset) : ((mean - g) > offset);
-                    const val = isInk ? 0 : 255;
-                    const idx = (rowOff + x) * 4;
-                    d[idx] = d[idx + 1] = d[idx + 2] = val;
-                    d[idx + 3] = 255;
-                }
-            }
-            ctx.putImageData(imgData, pad, pad);
-            return canvas;
-        }
-
-        async function runOcrMultiPass(sourceEl, cropToGuide) {
-            postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังอ่านเบอร์ตู้จากภาพ...', pct: 15 });
-
-            try {
-                if (typeof Tesseract === 'undefined') {
-                    throw new Error('โหลดระบบอ่านภาพ (OCR) ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
-                }
-
-                // รอบที่ 1: ตัวอักษรสีอ่อนบนพื้นตู้สีเข้ม (น้ำเงิน แดง เขียว น้ำตาล เทา)
-                const canvas1 = buildBinarizedCanvas(sourceEl, cropToGuide, true);
-                const res1 = await Tesseract.recognize(canvas1, 'eng', {
-                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
-                    tessedit_pageseg_mode: '6',
-                    user_defined_dpi: '300',
-                    logger: m => {
-                        if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-                            const pct = 20 + Math.round(m.progress * 45);
-                            postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังวิเคราะห์ตัวอักษร...', pct });
-                        }
-                    }
-                });
-                const parsed1 = extractContainerCode(res1 && res1.data ? res1.data.text : '');
-                if (parsed1 && parsed1.isoValid) {
-                    postToChild({ type: 'OM_CONTAINER_RESULT', code: parsed1.code, isoValid: true });
-                    return;
-                }
-
-                // รอบที่ 2: ตัวอักษรสีเข้มบนพื้นตู้สีอ่อน (ตู้ขาว เงิน เหลือง)
-                postToChild({ type: 'OM_OCR_PROGRESS', show: true, text: 'กำลังตรวจสอบความคมชัดเพิ่มเติม...', pct: 70 });
-                const canvas2 = buildBinarizedCanvas(sourceEl, cropToGuide, false);
-                const res2 = await Tesseract.recognize(canvas2, 'eng', {
-                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
-                    tessedit_pageseg_mode: '6',
-                    user_defined_dpi: '300'
-                });
-                const parsed2 = extractContainerCode(res2 && res2.data ? res2.data.text : '');
-
-                const best = (parsed2 && parsed2.isoValid) ? parsed2 : (parsed1 || parsed2);
-                if (best) {
-                    postToChild({
-                        type: 'OM_CONTAINER_RESULT',
-                        code: best.code,
-                        isoValid: best.isoValid
-                    });
-                } else {
-                    postToChild({
-                        type: 'OM_CONTAINER_ERROR',
-                        text: 'ไม่พบเบอร์ตู้ 11 หลักในภาพ กรุณาถ่ายให้เห็นตัวอักษรชัดเจนขึ้น'
-                    });
-                }
-            } catch (err) {
-                postToChild({
-                    type: 'OM_CONTAINER_ERROR',
-                    text: 'เกิดข้อผิดพลาดในการอ่านภาพ: ' + (err && err.message ? err.message : 'ลองใหม่อีกครั้ง')
-                });
-            }
-        }
-
-        /* ============ 4. ผูกเหตุการณ์และรับคำสั่งจาก Apps Script ============ */
-        document.getElementById('scanCloseBtn').addEventListener('click', closeContainerScanner);
-
-        document.getElementById('btnCapture').addEventListener('click', function() {
-            const video = document.getElementById('camVideo');
-            if (!video.videoWidth) return;
-            const snapshot = document.createElement('canvas');
-            snapshot.width = video.videoWidth;
-            snapshot.height = video.videoHeight;
-            snapshot.getContext('2d').drawImage(video, 0, 0);
-            // ส่งขนาดการแสดงผลจริงไปด้วยเพื่อให้ครอปตรงกรอบส้มบนหน้าจอ 100%
-            snapshot.clientWidth = video.clientWidth;
-            snapshot.clientHeight = video.clientHeight;
-            closeContainerScanner();
-            runOcrMultiPass(snapshot, true);
-        });
-
-        document.getElementById('btnPickFile').addEventListener('click', function() {
-            document.getElementById('fileInput').click();
-        });
-
-        document.getElementById('fileInput').addEventListener('change', function(e) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            closeContainerScanner();
-            const img = new Image();
-            const objUrl = URL.createObjectURL(file);
-            img.onload = function() {
-                URL.revokeObjectURL(objUrl);
-                runOcrMultiPass(img, false);
-            };
-            img.src = objUrl;
-            e.target.value = '';
-        });
-
-        window.addEventListener('message', function(e) {
-            if (!e.data || !e.data.type) return;
-            if (e.source) innerAppWindow = e.source;
-            if (e.data.type === 'OM_OPEN_CONTAINER_SCANNER') {
-                openContainerScanner(e.source);
-            } else if (e.data.type === 'OM_OPEN_INSTALL') {
-                openInstallSheet(e.source);
-            }
-        });
-
-        window.addEventListener('load', function() {
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(function() {});
-            }
-            if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) {
-                setTimeout(function() {
-                    if (!isStandalone && !document.getElementById('installOverlay').classList.contains('open')) {
-                        openInstallSheet();
-                    }
-                }, 600);
-            }
-        });
-    </script>
+window.addEventListener('load', function () {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {});
+  if (!isStandalone && !sessionStorage.getItem('om_install_dismissed')) {
+    setTimeout(function () {
+      if (!isStandalone && !document.getElementById('installOverlay').classList.contains('open')) openInstallSheet();
+    }, 600);
+  }
+});
+</script>
 </body>
 </html>
